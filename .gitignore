@@ -1,0 +1,13 @@
+# Dependencies and generated builds
+node_modules/
+.next/
+.dist/
+
+# Local environment values and runtime logs
+.env
+.env.local
+*.log
+*.tsbuildinfo
+
+# Generated framework files
+next-env.d.ts

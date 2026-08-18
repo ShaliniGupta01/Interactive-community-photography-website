@@ -1,0 +1,40 @@
+export type Theme = { id: number; name: string; slug: string; description: string; color: string; sortOrder: number; createdAt: Date };
+export type Neighbourhood = { id: number; name: string; slug: string; description: string; sortOrder: number; createdAt: Date };
+export type Photographer = { id: number; userId: number | null; name: string; slug: string; area: string; bio: string; statement: string; photographyMeaning: string; featured: boolean; portraitUrl: string | null; sortOrder: number; createdAt: Date; updatedAt: Date };
+export type Photo = { id: number; title: string; slug: string; story: string; imageUrl: string; imageAlt: string; photographerId: number | null; themeId: number | null; neighbourhoodId: number | null; workshopLocation: string; year: number; featured: boolean; curated: boolean; sortOrder: number; createdAt: Date; updatedAt: Date };
+export type Exhibition = { id: number; title: string; slug: string; venue: string; address: string; description: string; startDate: Date | null; endDate: Date | null; openingTimes: string; info: string; featuredImageUrl: string | null; status: string; createdAt: Date };
+export type Setting = { id: number; key: string; value: string; updatedAt: Date };
+export type User = { id: number; username: string; passwordHash: string; role: string; createdAt: Date };
+export type PhotographerActivity = {
+  id: number;
+  userId: number | null;
+  photographerId: number | null;
+  action: string;
+  title: string;
+  details: string;
+  createdAt: Date;
+};
+export type AdminNotification = {
+  id: number;
+  type: string;
+  title: string;
+  details: string;
+  href: string;
+  read: boolean;
+  createdAt: Date;
+};
+export type Enquiry = {
+  id: number;
+  kind: "client_project" | "print_order" | "photographer_booking";
+  name: string;
+  email: string;
+  organisation: string;
+  phone: string;
+  message: string;
+  subject: string;
+  photographerId: number | null;
+  photoId: number | null;
+  status: "new" | "in_progress" | "completed" | "declined";
+  createdAt: Date;
+  updatedAt: Date;
+};
