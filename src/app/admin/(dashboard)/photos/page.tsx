@@ -1,6 +1,6 @@
 import PhotosManager from "@/components/admin/photos-manager";
 import {
-  getAllPhotos,
+  getAdminPhotos,
   getNeighbourhoods,
   getPhotographers,
   getThemes,
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminPhotosPage() {
   const [photos, photographers, themes, neighbourhoods] = await Promise.all([
-    getAllPhotos(),
+    getAdminPhotos(),
     getPhotographers(),
     getThemes(),
     getNeighbourhoods(),

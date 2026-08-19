@@ -36,6 +36,7 @@ export default async function PhotographerProfilePage() {
   );
 
   const mappedProfile = mapPhotographer({ ...profile, photoCount: photos.length });
+  const publishedCount = mappedPhotos.filter((photo) => photo.publicationStatus === "approved").length;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
@@ -82,7 +83,26 @@ export default async function PhotographerProfilePage() {
             </div>
             <div className="mt-5 border-t border-line pt-4">
               <p className="text-sm text-ink-muted">Published photos</p>
-              <p className="mt-1 font-display text-4xl font-bold text-ink">{mappedPhotos.length}</p>
+              <p className="mt-1 font-display text-4xl font-bold text-ink">{publishedCount}</p>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-line bg-card p-6">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-brand">Your submissions</p>
+            <p className="mt-2 text-sm text-ink-soft">Track each photo while the team reviews it.</p>
+            <div className="mt-4 space-y-3">
+              {mappedPhotos.length === 0 ? (
+                <p className="text-sm text-ink-muted">No photos submitted yet.</p>
+              ) : (
+                mappedPhotos.map((photo) => (
+                  <div key={photo.id} className="rounded-2xl bg-cream p-3">
+                    <p className="truncate text-sm font-semibold text-ink">{photo.title}</p>
+                    <p className="mt-1 text-xs font-bold uppercase tracking-wide text-brand">
+                      {photo.publicationStatus.replaceAll("_", " ")}
+                    </p>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 

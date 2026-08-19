@@ -47,6 +47,7 @@ export type PhotoDTO = {
   year: number;
   featured: boolean;
   curated: boolean;
+  publicationStatus: "submitted" | "under_review" | "approved" | "needs_changes" | "declined";
   createdAt?: Date | string | null;
   photographer: PhotographerDTO | null;
   theme: ThemeDTO | null;
@@ -91,6 +92,7 @@ export type PhotoInput = {
   year: number;
   featured: boolean;
   curated: boolean;
+  publicationStatus: "submitted" | "under_review" | "approved" | "needs_changes" | "declined";
 };
 
 export type ExhibitionInput = {

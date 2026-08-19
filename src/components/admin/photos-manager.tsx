@@ -16,6 +16,7 @@ import {
   createPhoto,
   deletePhoto,
   updatePhoto,
+  updatePhotoPublicationStatus,
 } from "@/lib/actions";
 import type {
   NeighbourhoodDTO,
@@ -38,6 +39,7 @@ const emptyDraft = (): PhotoInput => ({
   year: new Date().getFullYear(),
   featured: false,
   curated: false,
+  publicationStatus: "approved",
 });
 
 export default function PhotosManager({
@@ -76,6 +78,7 @@ export default function PhotosManager({
       year: p.year,
       featured: p.featured,
       curated: p.curated,
+      publicationStatus: p.publicationStatus,
     });
     setError(null);
     setEditor({ mode: "edit", id: p.id });
@@ -135,6 +138,16 @@ export default function PhotosManager({
     setPhotos((list) => list.filter((x) => x.id !== p.id));
   }
 
+  async function updateReviewStatus(id: number, publicationStatus: PhotoInput["publicationStatus"]) {
+    setError(null);
+    try {
+      const updated = await updatePhotoPublicationStatus(id, publicationStatus);
+      setPhotos((list) => list.map((photo) => (photo.id === updated.id ? updated : photo)));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update the review status.");
+    }
+  }
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -166,6 +179,9 @@ export default function PhotosManager({
               </p>
               {p.createdAt && <p className="mt-0.5 text-xs text-ink-muted">Posted {formatDateTime(p.createdAt)}</p>}
               <div className="mt-1 flex flex-wrap gap-1.5">
+                <span className="rounded-full bg-teal-soft px-2 py-0.5 text-[11px] font-bold capitalize text-teal-deep">
+                  {p.publicationStatus.replaceAll("_", " ")}
+                </span>
                 {p.featured && (
                   <span className="rounded-full bg-amber-soft px-2 py-0.5 text-[11px] font-bold text-amber-deep">
                     Featured
@@ -179,6 +195,18 @@ export default function PhotosManager({
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
+              <select
+                aria-label={`Review status for ${p.title}`}
+                className="rounded-lg border border-line bg-paper px-2 py-1.5 text-xs font-semibold text-ink"
+                value={p.publicationStatus}
+                onChange={(event) => updateReviewStatus(p.id, event.target.value as PhotoInput["publicationStatus"])}
+              >
+                <option value="submitted">Submitted</option>
+                <option value="under_review">Under review</option>
+                <option value="approved">Approved</option>
+                <option value="needs_changes">Needs changes</option>
+                <option value="declined">Declined</option>
+              </select>
               <Button variant="ghost" onClick={() => openEdit(p)} aria-label={`Edit ${p.title}`}>
                 <Pencil className="h-4 w-4" />
               </Button>
@@ -330,6 +358,15 @@ export default function PhotosManager({
                 </div>
 
                 <div className="flex flex-wrap gap-6 rounded-2xl bg-cream/60 p-4">
+                  <Field label="Photographer review status">
+                    <Select value={draft.publicationStatus} onChange={(event) => patch("publicationStatus", event.target.value as PhotoInput["publicationStatus"])}>
+                      <option value="submitted">Submitted</option>
+                      <option value="under_review">Under review</option>
+                      <option value="approved">Approved</option>
+                      <option value="needs_changes">Needs changes</option>
+                      <option value="declined">Declined</option>
+                    </Select>
+                  </Field>
                   <Toggle
                     checked={draft.featured}
                     onChange={(v) => patch("featured", v)}

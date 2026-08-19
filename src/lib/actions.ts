@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import type { AdminNotification, Enquiry, Exhibition, Neighbourhood, Photo, Photographer, PhotographerActivity, Setting, Theme, User } from "@/db/schema";
+import type { AdminNotification, Enquiry, Exhibition, Neighbourhood, Photo, PhotoPublicationStatus, Photographer, PhotographerActivity, Setting, Theme, User } from "@/db/schema";
 import { mapExhibition, mapNeighbourhood, mapPhoto, mapPhotographer, mapTheme } from "@/lib/data";
 import { clearSession, getSession, hashPassword, setSession, verifyPassword } from "@/lib/session";
 import type { ExhibitionDTO, ExhibitionInput, NeighbourhoodDTO, PhotoDTO, PhotoInput, PhotographerDTO, PhotographerInput, ThemeDTO } from "@/lib/types";
@@ -232,6 +232,7 @@ export async function createPhotographerPhotoAction(_: PhotographerPhotoState, f
     year: Number(form.get("year")) || new Date().getFullYear(),
     featured: false,
     curated: false,
+    publicationStatus: "submitted",
     sortOrder: 999,
     createdAt: now(),
     updatedAt: now(),
@@ -242,13 +243,13 @@ export async function createPhotographerPhotoAction(_: PhotographerPhotoState, f
     userId: user.id,
     photographerId: profile.id,
     action: "photo_uploaded",
-    title: "Photo published",
+    title: "Photo submitted for review",
     details: `Published “${title}” to the public archive.`,
   });
   await recordAdminNotification({ type: "photo", title: "New photographer photo", details: `${profile.name} posted “${title}”.`, href: "/admin/photos" });
   revalidateAll();
   revalidatePath("/photographers/profile");
-  return { success: "Your photograph has been added to your profile." };
+  return { success: "Your photograph has been submitted for review." };
 }
 
 export async function changePasswordAction(input: { current: string; next: string }) {
@@ -328,6 +329,7 @@ function photoValues(input: PhotoInput) {
     year: Number(input.year) || new Date().getFullYear(),
     featured: input.featured,
     curated: input.curated,
+    publicationStatus: input.publicationStatus,
   };
 }
 
@@ -339,6 +341,34 @@ export async function createPhoto(input: PhotoInput): Promise<PhotoDTO> {
   await recordAdminNotification({ type: "admin_update", title: "Photograph added", details: `“${row.title}” was added by an administrator.`, href: "/admin/photos" });
   revalidateAll();
   return (await fetchPhoto(row.id))!;
+}
+
+export async function updatePhotoPublicationStatus(id: number, publicationStatus: PhotoPublicationStatus): Promise<PhotoDTO> {
+  await requireSession();
+  if (!['submitted', 'under_review', 'approved', 'needs_changes', 'declined'].includes(publicationStatus)) {
+    throw new Error("Invalid review status.");
+  }
+  const d = await db;
+  const photo = await d.collection<Photo>("photos").findOne({ id });
+  if (!photo) throw new Error("Photograph not found.");
+
+  await d.collection<Photo>("photos").updateOne({ id }, { $set: { publicationStatus, updatedAt: now() } });
+  const photographer = photo.photographerId
+    ? await d.collection<Photographer>("photographers").findOne({ id: photo.photographerId })
+    : null;
+  if (photographer) {
+    await recordPhotographerActivity({
+      userId: photographer.userId,
+      photographerId: photographer.id,
+      action: "photo_reviewed",
+      title: "Photo review updated",
+      details: `Your photo is now ${publicationStatus.replaceAll("_", " ")}.`,
+    });
+  }
+  await recordAdminNotification({ type: "admin_update", title: "Photo review updated", details: `Photo #${id} is now ${publicationStatus.replaceAll("_", " ")}.`, href: "/admin/photos" });
+  revalidateAll();
+  revalidatePath("/photographers/profile");
+  return (await fetchPhoto(id))!;
 }
 
 export async function updatePhoto(id: number, input: PhotoInput): Promise<PhotoDTO> {
